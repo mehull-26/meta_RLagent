@@ -21,6 +21,10 @@ try:
 except ImportError:
     from models import MyGameAction, MyGameObservation
 
+SIZE = 5
+START = (0, 0)
+GOAL = (4, 4)
+
 
 class MyGameEnvironment(Environment):
     """
@@ -47,7 +51,9 @@ class MyGameEnvironment(Environment):
 
     def __init__(self):
         """Initialize the my_game environment."""
+
         self._state = State(episode_id=str(uuid4()), step_count=0)
+        self._player = START
         self._reset_count = 0
 
     def reset(self) -> MyGameObservation:
@@ -57,17 +63,17 @@ class MyGameEnvironment(Environment):
         Returns:
             MyGameObservation with a ready message
         """
+
+        # fresh episode — player goes back to start
         self._state = State(episode_id=str(uuid4()), step_count=0)
         self._reset_count += 1
+        self._player = START
 
-        return MyGameObservation(
-            echoed_message="My Game environment ready!",
-            message_length=0,
-            done=False,
-            reward=0.0,
-        )
+        return self._make_obs(reward=0.0, done=False)
 
-    def step(self, action: MyGameAction) -> MyGameObservation:  # type: ignore[override]
+    # type: ignore[override]
+
+    def step(self, action: MyGameAction) -> MyGameObservation:
         """
         Execute a step in the environment by echoing the message.
 
@@ -78,20 +84,40 @@ class MyGameEnvironment(Environment):
             MyGameObservation with the echoed message and its length
         """
         self._state.step_count += 1
+        r, c = self._player
 
-        message = action.message
-        length = len(message)
+        # try moving
+        if action.direction == "up":
+            new = (r-1, c)
+        elif action.direction == "down":
+            new = (r+1, c)
+        elif action.direction == "left":
+            new = (r, c-1)
+        elif action.direction == "right":
+            new = (r, c+1)
 
-        # Simple reward: longer messages get higher rewards
-        reward = length * 0.1
+        # check if new position is inside the grid
+        if 0 <= new[0] < SIZE and 0 <= new[1] < SIZE:
+            self._player = new       # valid move
+            wall_hit = False
+        else:
+            wall_hit = True          # stay in place
 
-        return MyGameObservation(
-            echoed_message=message,
-            message_length=length,
-            done=False,
-            reward=reward,
-            metadata={"original_message": message, "step": self._state.step_count},
-        )
+        # manhattan distance to goal
+        dist = abs(self._player[0] - GOAL[0]) + abs(self._player[1] - GOAL[1])
+
+        # reached the goal?
+        if self._player == GOAL:
+            reward = 10.0
+            done = True
+        elif wall_hit:
+            reward = -1.0            # small penalty for hitting a wall
+            done = False
+        else:
+            reward = -dist * 0.1     # closer to goal = less negative
+            done = False
+
+        return self._make_obs(reward=reward, done=done)
 
     @property
     def state(self) -> State:
@@ -102,3 +128,20 @@ class MyGameEnvironment(Environment):
             Current State with episode_id and step_count
         """
         return self._state
+
+    # helper — builds the observation from current state
+    def _make_obs(self, reward: float, done: bool) -> MyGameObservation:
+        # build empty grid
+        grid = [['.' for _ in range(SIZE)] for _ in range(SIZE)]
+
+        # place goal first, then player (so player overwrites if same cell)
+        grid[GOAL[0]][GOAL[1]] = 'G'
+        grid[self._player[0]][self._player[1]] = 'P'
+
+        return MyGameObservation(
+            player_pos=self._player,
+            goal_pos=GOAL,
+            grid=grid,
+            done=done,
+            reward=reward,
+        )

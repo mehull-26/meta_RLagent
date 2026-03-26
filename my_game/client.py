@@ -55,7 +55,7 @@ class MyGameEnv(
             Dictionary representation suitable for JSON encoding
         """
         return {
-            "message": action.message,
+            "direction": action.direction,
         }
 
     def _parse_result(self, payload: Dict) -> StepResult[MyGameObservation]:
@@ -70,16 +70,15 @@ class MyGameEnv(
         """
         obs_data = payload.get("observation", {})
         observation = MyGameObservation(
-            echoed_message=obs_data.get("echoed_message", ""),
-            message_length=obs_data.get("message_length", 0),
+            player_pos=obs_data.get("player_pos", (0, 0)),
+            goal_pos=obs_data.get("goal_pos", (4, 4)),
+            grid=obs_data.get("grid", []),
             done=payload.get("done", False),
-            reward=payload.get("reward"),
-            metadata=obs_data.get("metadata", {}),
+            reward=payload.get("reward", 0.0),
         )
-
         return StepResult(
             observation=observation,
-            reward=payload.get("reward"),
+            reward=payload.get("reward", 0.0),
             done=payload.get("done", False),
         )
 

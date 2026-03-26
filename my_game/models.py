@@ -12,17 +12,19 @@ The my_game environment is a simple test environment that echoes back messages.
 
 from openenv.core.env_server.types import Action, Observation
 from pydantic import Field
+from typing import Literal
 
 
 class MyGameAction(Action):
-    """Action for the My Game environment - just a message to echo."""
+    """Action for the My Game environment."""
 
-    message: str = Field(..., description="Message to echo back")
+    direction: Literal["up", "down", "left", "right"]
 
 
 class MyGameObservation(Observation):
-    """Observation from the My Game environment - the echoed message."""
+    """Observation from the My Game environment."""
 
-    echoed_message: str = Field(default="", description="The echoed message")
-    message_length: int = Field(
-        default=0, description="Length of the echoed message")
+    player_pos: tuple[int, int] = Field(description="(row, col) of the player")
+    goal_pos:   tuple[int, int] = Field(description="(row, col) of the goal")
+    grid:       list[list[str]] = Field(
+        description="5x5 grid. P=player, G=goal, .=empty")
