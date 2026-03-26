@@ -1,0 +1,14 @@
+README.md
+pyproject.toml
+./__init__.py
+./client.py
+./models.py
+openenv_my_game.egg-info/PKG-INFO
+openenv_my_game.egg-info/SOURCES.txt
+openenv_my_game.egg-info/dependency_links.txt
+openenv_my_game.egg-info/entry_points.txt
+openenv_my_game.egg-info/requires.txt
+openenv_my_game.egg-info/top_level.txt
+server/__init__.py
+server/app.py
+server/my_game_environment.py
